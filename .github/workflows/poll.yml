@@ -2,20 +2,25 @@ name: Poll Map Views
 
 on:
   schedule:
-    # 12am and 12pm EST (will shift by an hour in summer bc github only uses UTC, good enough for now)
-    - cron: "0 5,17 * * *"
+    # 12:17am and 12:17pm EST - moved off :00 bc github's top-of-hour queue was delaying/dropping runs
+    - cron: "17 5,17 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# dont let a manual run and scheduled run push at the same time
+concurrency:
+  group: poll-map-views
+  cancel-in-progress: false
+
 jobs:
   poll:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -31,5 +36,6 @@ jobs:
             echo "nothing changed"
           else
             git commit -m "log views $(date -u +'%Y-%m-%d %H:%M')"
+            git pull --rebase
             git push
           fi
