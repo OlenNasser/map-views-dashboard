@@ -1,274 +1,256 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Map Views Dashboard</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Map Views</title>
+  <!-- grabbing chart.js from cdn so we dont need npm or a build step -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #1a202c;
-      --muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: rgba(37, 99, 235, 0.14);
-      --border: #e2e8f0;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 24px 16px 48px;
+      background: #f5f6f8;
+      color: #222;
+      padding: 24px 16px 40px;
+      line-height: 1.45;
     }
 
-    .container {
-      max-width: 1080px;
+    .wrap {
+      max-width: 1050px;
       margin: 0 auto;
     }
 
-    header {
+    .top-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      margin-bottom: 24px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
     }
 
     h1 {
-      font-size: 1.65rem;
-      font-weight: 700;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 2px;
+      font-size: 1.5rem;
     }
 
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
+      gap: 8px;
     }
 
     select {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
+      padding: 7px 10px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #fff;
       font-size: 0.9rem;
-      cursor: pointer;
     }
 
-    .notice {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
-      padding: 14px 18px;
-      border-radius: 10px;
-      margin-bottom: 20px;
-      font-size: 0.92rem;
+    #msg {
       display: none;
+      background: #eef4ff;
+      border: 1px solid #c5d9ff;
+      color: #1d4ed8;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
     }
 
-    .kpi-grid {
+    .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    .box {
+      background: #fff;
+      border: 1px solid #e1e4e8;
+      border-radius: 8px;
+      padding: 16px 18px;
     }
 
-    .kpi-label {
-      font-size: 0.82rem;
+    .stat-label {
+      font-size: 0.78rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
+      color: #666;
       font-weight: 600;
     }
 
-    .kpi-value {
-      font-size: 1.85rem;
+    .stat-num {
+      font-size: 1.75rem;
       font-weight: 700;
-      margin: 6px 0 4px;
+      margin: 4px 0;
     }
 
-    .kpi-sub {
+    .stat-note {
       font-size: 0.82rem;
-      color: var(--muted);
+      color: #666;
     }
 
-    .kpi-sub a {
-      color: var(--accent);
+    .stat-note a {
+      color: #2563eb;
       text-decoration: none;
     }
 
-    .kpi-sub a:hover { text-decoration: underline; }
-
-    .chart-card {
-      margin-bottom: 20px;
+    .stat-note a:hover {
+      text-decoration: underline;
     }
 
-    .chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 14px;
+    .chart-box {
+      margin-bottom: 18px;
     }
 
-    .chart-title {
-      font-size: 1.05rem;
-      font-weight: 600;
+    .chart-box h2 {
+      font-size: 1rem;
+      margin-bottom: 4px;
     }
 
-    .chart-hint {
+    .chart-sub {
       font-size: 0.82rem;
-      color: var(--muted);
+      color: #666;
+      margin-bottom: 12px;
     }
 
-    .chart-wrap {
+    .canvas-holder {
       position: relative;
-      height: 320px;
+      height: 310px;
     }
 
     @media (max-width: 600px) {
-      .chart-wrap { height: 250px; }
-      .kpi-value { font-size: 1.5rem; }
+      .canvas-holder { height: 240px; }
+      .stat-num { font-size: 1.45rem; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Map Views Dashboard</h1>
-        <p class="subtitle">Automated view tracking for Google My Maps</p>
-      </div>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>Map Views</h1>
       <div class="controls">
-        <select id="mapSelect" aria-label="Select map"></select>
-        <select id="rangeSelect" aria-label="Select date range">
+        <select id="mapSelect"></select>
+        <select id="rangeSelect">
           <option value="7">Last 7 days</option>
           <option value="30" selected>Last 30 days</option>
           <option value="90">Last 90 days</option>
           <option value="all">All time</option>
         </select>
-        <select id="groupSelect" aria-label="Select chart grouping">
-          <option value="day" selected>Daily totals</option>
+        <select id="groupSelect">
+          <option value="day" selected>By day</option>
           <option value="check">Every check</option>
         </select>
       </div>
-    </header>
+    </div>
 
-    <div id="notice" class="notice"></div>
+    <div id="msg"></div>
 
-    <section class="kpi-grid">
-      <div class="card">
-        <div class="kpi-label">Total Views</div>
-        <div class="kpi-value" id="kpiTotal">—</div>
-        <div class="kpi-sub" id="kpiMapLink"></div>
+    <div class="stats">
+      <div class="box">
+        <div class="stat-label">Total Views</div>
+        <div class="stat-num" id="totalVal">-</div>
+        <div class="stat-note" id="mapLink"></div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Last 24 Hours</div>
-        <div class="kpi-value" id="kpi24h">—</div>
-        <div class="kpi-sub" id="kpi24hSub">New views</div>
+      <div class="box">
+        <div class="stat-label">Last 24 Hours</div>
+        <div class="stat-num" id="dayVal">-</div>
+        <div class="stat-note" id="dayNote">New views</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Last 7 Days</div>
-        <div class="kpi-value" id="kpi7d">—</div>
-        <div class="kpi-sub" id="kpi7dSub">New views</div>
+      <div class="box">
+        <div class="stat-label">Last 7 Days</div>
+        <div class="stat-num" id="weekVal">-</div>
+        <div class="stat-note" id="weekNote">New views</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">Last Updated</div>
-        <div class="kpi-value" id="kpiUpdated" style="font-size: 1.25rem; padding-top: 6px;">—</div>
-        <div class="kpi-sub" id="kpiReadings">0 checks recorded</div>
+      <div class="box">
+        <div class="stat-label">Last Check</div>
+        <div class="stat-num" id="updatedVal" style="font-size: 1.15rem; padding-top: 6px;">-</div>
+        <div class="stat-note" id="countNote">0 checks</div>
       </div>
-    </section>
+    </div>
 
-    <section class="card chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">New Views Over Time</h2>
-        <span class="chart-hint" id="barHint">Change between recorded checks</span>
+    <div class="box chart-box">
+      <h2>New Views</h2>
+      <div class="chart-sub" id="barSub">Change between checks</div>
+      <div class="canvas-holder">
+        <canvas id="barChart"></canvas>
       </div>
-      <div class="chart-wrap">
-        <canvas id="deltaChart"></canvas>
-      </div>
-    </section>
+    </div>
 
-    <section class="card chart-card">
-      <div class="chart-header">
-        <h2 class="chart-title">Cumulative Total Views</h2>
-        <span class="chart-hint">All-time view counter history</span>
+    <div class="box chart-box">
+      <h2>Total Views</h2>
+      <div class="chart-sub">Running counter over time</div>
+      <div class="canvas-holder">
+        <canvas id="lineChart"></canvas>
       </div>
-      <div class="chart-wrap">
-        <canvas id="totalChart"></canvas>
-      </div>
-    </section>
+    </div>
   </div>
 
   <script>
+    // TODO: maybe add a way to overlay 2 maps on the same chart if we track more later
     let maps = [];
     let rows = [];
-    let deltaChart = null;
-    let totalChart = null;
+    let barChart = null;
+    let lineChart = null;
 
     const mapSelect = document.getElementById("mapSelect");
     const rangeSelect = document.getElementById("rangeSelect");
     const groupSelect = document.getElementById("groupSelect");
-    const noticeEl = document.getElementById("notice");
+    const msgBox = document.getElementById("msg");
 
-    function showNotice(msg) {
-      if (!msg) {
-        noticeEl.style.display = "none";
+    function setMsg(text) {
+      if (!text) {
+        msgBox.style.display = "none";
         return;
       }
-      noticeEl.textContent = msg;
-      noticeEl.style.display = "block";
+      msgBox.textContent = text;
+      msgBox.style.display = "block";
+    }
+
+    function cleanMapId(raw) {
+      const s = String(raw || "").trim();
+      const match = s.match(/[?&]mid=([^&#]+)/);
+      if (match) return match[1].trim();
+      return s.split(/[&#]/)[0].trim();
     }
 
     function parseCSV(text) {
       const lines = text.trim().split(/\r?\n/);
-      const parsed = [];
+      const out = [];
       for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const [timestamp, mapId, viewsStr] = line.split(",");
-        const date = new Date(timestamp);
-        const views = parseInt(viewsStr, 10);
-        if (!isNaN(date.getTime()) && !isNaN(views) && views > 0) {
-          parsed.push({ date, mapId: mapId.trim(), views });
+        if (!lines[i].trim()) continue;
+        const parts = lines[i].split(",");
+        if (parts.length < 3) continue;
+        const dt = new Date(parts[0].trim());
+        const views = parseInt(parts[2].trim(), 10);
+        // ignore bad 0s or corrupted rows
+        if (!isNaN(dt.getTime()) && !isNaN(views) && views > 0) {
+          out.push({ dt, mapId: cleanMapId(parts[1]), views });
         }
       }
-      return parsed;
+      return out;
     }
 
-    function formatLocalDateKey(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, "0");
-      const d = String(date.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
+    function dayKey(d) {
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + day;
     }
 
-    function formatShortDate(date) {
-      return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    function shortDay(d, showYear) {
+      const opts = { month: "short", day: "numeric" };
+      if (showYear) opts.year = "2-digit";
+      return d.toLocaleDateString(undefined, opts);
     }
 
-    function formatCheckLabel(date) {
-      return date.toLocaleString(undefined, {
+    function fullStamp(d) {
+      return d.toLocaleString(undefined, {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -276,152 +258,190 @@
       });
     }
 
-    function calcPeriodDelta(series, hours) {
-      if (series.length < 2) {
-        return { value: "—", sub: "Waiting for 2nd check" };
+    function getDelta(pts, hrs) {
+      if (pts.length < 2) {
+        return { val: "-", note: "Needs at least 2 checks" };
       }
-      const latest = series[series.length - 1];
-      const targetTime = latest.date.getTime() - hours * 3600 * 1000;
 
-      // Find the reading closest to (at or before) the target time
-      let baseline = null;
-      for (let i = series.length - 2; i >= 0; i--) {
-        if (series[i].date.getTime() <= targetTime) {
-          baseline = series[i];
-          break;
+      const last = pts[pts.length - 1];
+      const target = last.dt.getTime() - hrs * 3600000;
+
+      // if tracking started more recently than the window, just compare from the first check
+      if (pts[0].dt.getTime() > target + 2 * 3600000) {
+        const diff = Math.max(0, last.views - pts[0].views);
+        return { val: "+" + diff.toLocaleString(), note: "Since tracking started" };
+      }
+
+      // pick whichever prior check is closest to the target time (handles cron jitter)
+      let best = pts[0];
+      let bestDist = Math.abs(pts[0].dt.getTime() - target);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const dist = Math.abs(pts[i].dt.getTime() - target);
+        if (dist < bestDist) {
+          best = pts[i];
+          bestDist = dist;
         }
       }
 
-      if (!baseline) {
-        const diff = Math.max(0, latest.views - series[0].views);
-        return { value: `+${diff.toLocaleString()}`, sub: "Since tracking started" };
+      const diff = Math.max(0, last.views - best.views);
+      const spanHrs = (last.dt.getTime() - best.dt.getTime()) / 3600000;
+      const tolerance = hrs <= 24 ? 3 : 12;
+
+      let note = "New views";
+      if (Math.abs(spanHrs - hrs) > tolerance) {
+        note = spanHrs < 48
+          ? "Over ~" + Math.round(spanHrs) + "h"
+          : "Over ~" + Math.round(spanHrs / 24) + "d";
       }
 
-      const diff = Math.max(0, latest.views - baseline.views);
-      return { value: `+${diff.toLocaleString()}`, sub: "New views" };
+      return { val: "+" + diff.toLocaleString(), note };
     }
 
-    function render() {
-      const selectedId = mapSelect.value;
+    function draw() {
+      const id = cleanMapId(mapSelect.value);
       const range = rangeSelect.value;
-      const groupBy = groupSelect.value;
+      const mode = groupSelect.value;
 
-      const series = rows
-        .filter(r => r.mapId === selectedId)
-        .sort((a, b) => a.date - b.date);
+      const sorted = rows
+        .filter(r => r.mapId === id)
+        .sort((a, b) => a.dt - b.dt);
 
-      // Map link
-      const linkEl = document.getElementById("kpiMapLink");
-      linkEl.innerHTML = "";
-      if (selectedId) {
-        const a = document.createElement("a");
-        a.href = `https://www.google.com/maps/d/viewer?mid=${encodeURIComponent(selectedId)}`;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = "Open in Google My Maps ↗";
-        linkEl.appendChild(a);
+      // filter out duplicate timestamps and obvious glitch drops (>5% below running high)
+      const pts = [];
+      let maxSeen = 0;
+      for (const p of sorted) {
+        if (maxSeen > 0 && p.views < maxSeen * 0.95) continue;
+        if (pts.length > 0 && pts[pts.length - 1].dt.getTime() === p.dt.getTime()) continue;
+        pts.push(p);
+        if (p.views > maxSeen) maxSeen = p.views;
       }
 
-      if (series.length === 0) {
-        showNotice("No checks recorded for this map yet. Run the 'Poll Map Views' workflow in GitHub Actions to collect the first reading.");
-        document.getElementById("kpiTotal").textContent = "—";
-        document.getElementById("kpi24h").textContent = "—";
-        document.getElementById("kpi7d").textContent = "—";
-        document.getElementById("kpiUpdated").textContent = "—";
-        document.getElementById("kpiReadings").textContent = "0 checks recorded";
-        updateCharts([], [], []);
+      const linkBox = document.getElementById("mapLink");
+      linkBox.innerHTML = "";
+      if (id) {
+        const a = document.createElement("a");
+        a.href = "https://www.google.com/maps/d/viewer?mid=" + encodeURIComponent(id);
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Open map ->";
+        linkBox.appendChild(a);
+      }
+
+      if (pts.length === 0) {
+        setMsg("No data for this map yet. Run the workflow in GitHub Actions to grab the first count.");
+        document.getElementById("totalVal").textContent = "-";
+        document.getElementById("dayVal").textContent = "-";
+        document.getElementById("weekVal").textContent = "-";
+        document.getElementById("updatedVal").textContent = "-";
+        document.getElementById("countNote").textContent = "0 checks";
+        drawCharts([], [], [], []);
         return;
       }
 
-      if (series.length === 1) {
-        showNotice("First reading recorded! New-view graphs will populate automatically after the next scheduled check.");
+      if (pts.length === 1) {
+        setMsg("Got the first reading. Graphs will fill in once the next check runs.");
       } else {
-        showNotice("");
+        setMsg("");
       }
 
-      const latest = series[series.length - 1];
-      document.getElementById("kpiTotal").textContent = latest.views.toLocaleString();
-      document.getElementById("kpiUpdated").textContent = formatCheckLabel(latest.date);
-      document.getElementById("kpiReadings").textContent = `${series.length.toLocaleString()} check${series.length === 1 ? "" : "s"} recorded`;
+      const last = pts[pts.length - 1];
+      document.getElementById("totalVal").textContent = last.views.toLocaleString();
+      document.getElementById("updatedVal").textContent = fullStamp(last.dt);
+      document.getElementById("countNote").textContent = pts.length + (pts.length === 1 ? " check" : " checks");
 
-      const d24 = calcPeriodDelta(series, 24);
-      document.getElementById("kpi24h").textContent = d24.value;
-      document.getElementById("kpi24hSub").textContent = d24.sub;
+      const d24 = getDelta(pts, 24);
+      document.getElementById("dayVal").textContent = d24.val;
+      document.getElementById("dayNote").textContent = d24.note;
 
-      const d7 = calcPeriodDelta(series, 24 * 7);
-      document.getElementById("kpi7d").textContent = d7.value;
-      document.getElementById("kpi7dSub").textContent = d7.sub;
+      const d7 = getDelta(pts, 24 * 7);
+      document.getElementById("weekVal").textContent = d7.val;
+      document.getElementById("weekNote").textContent = d7.note;
 
-      // Compute interval deltas across the full series first
-      const withDeltas = series.map((item, idx) => ({
-        date: item.date,
-        views: item.views,
-        delta: idx === 0 ? null : Math.max(0, item.views - series[idx - 1].views)
+      const withDiff = pts.map((p, idx) => ({
+        dt: p.dt,
+        views: p.views,
+        diff: idx === 0 ? null : Math.max(0, p.views - pts[idx - 1].views)
       }));
 
-      // Filter by selected date range
-      let filtered = withDeltas;
+      let list = withDiff;
       if (range !== "all") {
-        const cutoff = latest.date.getTime() - Number(range) * 24 * 3600 * 1000;
-        filtered = withDeltas.filter(item => item.date.getTime() >= cutoff);
+        const cutoff = last.dt.getTime() - Number(range) * 86400000;
+        list = withDiff.filter(p => p.dt.getTime() >= cutoff);
       }
 
-      let labels = [];
-      let deltaData = [];
-      let totalData = [];
+      const multiYear = list.length > 1 &&
+        list[0].dt.getFullYear() !== list[list.length - 1].dt.getFullYear();
 
-      if (groupBy === "day") {
-        document.getElementById("barHint").textContent = "Sum of new views recorded each calendar day";
-        const byDay = new Map();
-        for (const item of filtered) {
-          const key = formatLocalDateKey(item.date);
-          if (!byDay.has(key)) {
-            byDay.set(key, {
-              label: formatShortDate(item.date),
-              deltaSum: 0,
+      const barLabels = [];
+      const deltas = [];
+      const lineLabels = [];
+      const totals = [];
+
+      if (mode === "day") {
+        document.getElementById("barSub").textContent = "New views grouped by day";
+        const days = new Map();
+        for (const item of list) {
+          const k = dayKey(item.dt);
+          if (!days.has(k)) {
+            days.set(k, {
+              label: shortDay(item.dt, multiYear),
+              sum: 0,
               hasDelta: false,
-              maxViews: item.views
+              max: item.views
             });
           }
-          const bucket = byDay.get(key);
-          if (item.delta !== null) {
-            bucket.deltaSum += item.delta;
-            bucket.hasDelta = true;
+          const b = days.get(k);
+          if (item.diff !== null) {
+            b.sum += item.diff;
+            b.hasDelta = true;
           }
-          bucket.maxViews = Math.max(bucket.maxViews, item.views);
+          if (item.views > b.max) b.max = item.views;
         }
-
-        for (const bucket of byDay.values()) {
-          labels.push(bucket.label);
-          deltaData.push(bucket.hasDelta ? bucket.deltaSum : 0);
-          totalData.push(bucket.maxViews);
+        for (const b of days.values()) {
+          lineLabels.push(b.label);
+          totals.push(b.max);
+          // skip the initial baseline day on the bar chart if it only had 1 reading
+          if (b.hasDelta || days.size === 1) {
+            barLabels.push(b.label);
+            deltas.push(b.sum);
+          }
         }
       } else {
-        document.getElementById("barHint").textContent = "New views since the previous check";
-        for (const item of filtered) {
-          labels.push(formatCheckLabel(item.date));
-          deltaData.push(item.delta ?? 0);
-          totalData.push(item.views);
+        document.getElementById("barSub").textContent = "New views since previous check";
+        for (const item of list) {
+          const lbl = fullStamp(item.dt);
+          lineLabels.push(lbl);
+          totals.push(item.views);
+          if (item.diff !== null || list.length === 1) {
+            barLabels.push(lbl);
+            deltas.push(item.diff || 0);
+          }
         }
       }
 
-      updateCharts(labels, deltaData, totalData);
+      drawCharts(barLabels, deltas, lineLabels, totals);
     }
 
-    function updateCharts(labels, deltaData, totalData) {
-      if (deltaChart) deltaChart.destroy();
-      if (totalChart) totalChart.destroy();
+    function drawCharts(barLabels, deltas, lineLabels, totals) {
+      if (typeof Chart === "undefined") {
+        setMsg("Charts couldn't load (Chart.js CDN may be blocked). The summary numbers above are still up to date.");
+        return;
+      }
 
-      deltaChart = new Chart(document.getElementById("deltaChart"), {
+      // chartjs bugs out and overlaps old tooltips if you dont destroy first
+      if (barChart) barChart.destroy();
+      if (lineChart) lineChart.destroy();
+
+      barChart = new Chart(document.getElementById("barChart"), {
         type: "bar",
         data: {
-          labels,
+          labels: barLabels,
           datasets: [{
             label: "New Views",
-            data: deltaData,
-            backgroundColor: "rgba(37, 99, 235, 0.78)",
-            borderRadius: 5,
-            maxBarThickness: 44
+            data: deltas,
+            backgroundColor: "#3b82f6",
+            borderRadius: 4,
+            maxBarThickness: 42
           }]
         },
         options: {
@@ -431,7 +451,7 @@
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: ctx => `+${ctx.parsed.y.toLocaleString()} views`
+                label: ctx => "+" + ctx.parsed.y.toLocaleString() + " views"
               }
             }
           },
@@ -444,18 +464,18 @@
         }
       });
 
-      totalChart = new Chart(document.getElementById("totalChart"), {
+      lineChart = new Chart(document.getElementById("lineChart"), {
         type: "line",
         data: {
-          labels,
+          labels: lineLabels,
           datasets: [{
             label: "Total Views",
-            data: totalData,
+            data: totals,
             borderColor: "#2563eb",
-            backgroundColor: "rgba(37, 99, 235, 0.12)",
+            backgroundColor: "rgba(37, 99, 235, 0.1)",
             fill: true,
-            tension: 0.2,
-            pointRadius: labels.length > 40 ? 1 : 3
+            tension: 0.15,
+            pointRadius: lineLabels.length > 40 ? 1 : 3
           }]
         },
         options: {
@@ -465,7 +485,7 @@
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: ctx => `${ctx.parsed.y.toLocaleString()} total views`
+                label: ctx => ctx.parsed.y.toLocaleString() + " views"
               }
             }
           },
@@ -478,39 +498,38 @@
       });
     }
 
-    async function init() {
-      const cacheBust = `?t=${Date.now()}`;
+    async function load() {
+      // github pages caches csv files aggressively sometimes, tacking timestamp onto the url
+      const q = "?t=" + Date.now();
       try {
-        const mapsRes = await fetch(`maps.json${cacheBust}`);
-        if (!mapsRes.ok) throw new Error("Could not load maps.json");
-        maps = await mapsRes.json();
+        const mRes = await fetch("maps.json" + q, { cache: "no-store" });
+        if (!mRes.ok) throw new Error("couldnt load maps.json");
+        maps = await mRes.json();
 
         mapSelect.innerHTML = "";
         for (const m of maps) {
           const opt = document.createElement("option");
-          opt.value = m.id;
+          opt.value = cleanMapId(m.id);
           opt.textContent = m.name || m.id;
           mapSelect.appendChild(opt);
         }
 
-        const csvRes = await fetch(`views.csv${cacheBust}`);
-        if (csvRes.ok) {
-          rows = parseCSV(await csvRes.text());
-        } else {
-          rows = [];
+        const cRes = await fetch("views.csv" + q, { cache: "no-store" });
+        if (cRes.ok) {
+          rows = parseCSV(await cRes.text());
         }
 
-        render();
-      } catch (err) {
-        showNotice(`Setup error: ${err.message}. Make sure maps.json is in the repository root.`);
+        draw();
+      } catch (e) {
+        setMsg("Error loading files: " + e.message);
       }
     }
 
-    mapSelect.addEventListener("change", render);
-    rangeSelect.addEventListener("change", render);
-    groupSelect.addEventListener("change", render);
+    mapSelect.addEventListener("change", draw);
+    rangeSelect.addEventListener("change", draw);
+    groupSelect.addEventListener("change", draw);
 
-    init();
+    load();
   </script>
 </body>
 </html>
