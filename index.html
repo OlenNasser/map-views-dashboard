@@ -249,7 +249,7 @@
         const [timestamp, mapId, viewsStr] = line.split(",");
         const date = new Date(timestamp);
         const views = parseInt(viewsStr, 10);
-        if (!isNaN(date.getTime()) && !isNaN(views)) {
+        if (!isNaN(date.getTime()) && !isNaN(views) && views > 0) {
           parsed.push({ date, mapId: mapId.trim(), views });
         }
       }
