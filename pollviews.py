@@ -50,6 +50,46 @@ def fetch_map(map_id):
     return get_view_count(html, map_id)
 
 
+def load_last_counts():
+    # grab the most recent valid count for each map so we can catch bogus drops
+    last = {}
+    if not os.path.exists(CSV_FILE):
+        return last
+
+    with open(CSV_FILE, "r", newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        next(reader, None)  # skip header
+        for row in reader:
+            if len(row) < 3:
+                continue
+            try:
+                val = int(row[2])
+            except ValueError:
+                continue
+            if val > 0:
+                last[row[1].strip()] = val
+    return last
+
+
+def fetch_verified(map_id, prev_count, retries=3):
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            count = fetch_map(map_id)
+            # google occasionally returns 0 in _pageData when its counter hiccups
+            if count <= 0:
+                raise ValueError(f"got invalid count ({count})")
+            if prev_count and count < prev_count * 0.95:
+                raise ValueError(f"suspicious drop ({count} vs previous {prev_count})")
+            return count
+        except (OSError, ValueError) as err:
+            last_err = err
+            if attempt < retries:
+                print(f"attempt {attempt} failed for {map_id} ({err}), retrying in 5s...", file=sys.stderr)
+                time.sleep(5)
+    raise last_err
+
+
 def run():
     with open(MAPS_FILE, "r", encoding="utf-8") as f:
         maps = json.load(f)
@@ -57,6 +97,7 @@ def run():
     if not maps:
         sys.exit("maps.json is empty")
 
+    last_counts = load_last_counts()
     needs_header = (not os.path.exists(CSV_FILE)) or os.path.getsize(CSV_FILE) == 0
     ok = 0
 
@@ -72,17 +113,14 @@ def run():
 
             map_id = m["id"].strip()
             name = m.get("name", map_id)
-            # sticking to utc here so local runs and github actions match up
             ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
             try:
-                count = fetch_map(map_id)
-                # print("debug:", map_id, count)
+                count = fetch_verified(map_id, last_counts.get(map_id))
                 writer.writerow([ts, map_id, count])
                 print(f"{ts} | {name}: {count} views")
                 ok += 1
             except (OSError, ValueError) as err:
-                # keep going if one map fails so we still get the rest
                 print(f"failed on {name} ({map_id}): {err}", file=sys.stderr)
 
     if ok == 0:
